@@ -1,10 +1,16 @@
 import express from "express";
-import { scanPresensi, autoAlfa } from "../controllers/Presensi.js";
+import {
+  startPresensi,
+  scanPresensi,
+  manualPresensi
+} from "../controllers/Presensi.js";
+
 import { verifyToken } from "../middleware/verifyToken.js";
 
 const router = express.Router();
 
-router.post("/scan", verifyToken, scanPresensi);
-router.post("/auto-alfa", autoAlfa);
+router.post("/presensi/start/:id_jadwal", verifyToken, startPresensi);
+router.post("/presensi/scan", scanPresensi);
+router.put("/presensi/manual", verifyToken, manualPresensi);
 
 export default router;

@@ -1,103 +1,85 @@
 import db from "../config/db.js";
+import { sendWhatsapp } from "../config/whatsapp.js";
 
-/* =============================
-   SCAN PRESENSI (HADIR)
-============================= */
-export const scanPresensi = async (req, res) => {
+export const startPresensi = async (req, res) => {
+  const { id_jadwal } = req.params;
+  const today = new Date().toISOString().slice(0, 10);
+
   try {
-    const { id_siswa, id_jadwal } = req.body;
-    const today = new Date().toISOString().split("T")[0];
-    const now = new Date().toTimeString().slice(0, 8);
-
-    if (!id_siswa || !id_jadwal) {
-      return res.status(400).json({ message: "QR tidak valid" });
-    }
-
-    // cek sudah presensi
-    const [cek] = await db.query(
-      `SELECT id FROM presensi
-       WHERE id_siswa=? AND id_jadwal=? AND tanggal=?`,
-      [id_siswa, id_jadwal, today]
-    );
-    if (cek.length) {
-      return res.status(409).json({ message: "Sudah presensi" });
-    }
-
-    // ambil jam
-    const [jadwal] = await db.query(
-      `SELECT jp.jam_mulai, jp.jam_selesai
-       FROM jadwal j
-       JOIN jam_pelajaran jp ON j.id_jam = jp.id_jam
-       WHERE j.id_jadwal=?`,
+    const [[jadwal]] = await db.query(
+      "SELECT id_kelas FROM jadwal WHERE id_jadwal = ?",
       [id_jadwal]
     );
 
-    if (!jadwal.length)
+    if (!jadwal) {
       return res.status(404).json({ message: "Jadwal tidak ditemukan" });
+    }
 
-    let status = "HADIR";
-    if (now > jadwal[0].jam_mulai) status = "TERLAMBAT";
-
-    await db.query(
-      `INSERT INTO presensi
-       (id_siswa,id_jadwal,tanggal,jam_scan,status)
-       VALUES (?,?,?,?,?)`,
-      [id_siswa, id_jadwal, today, now, status]
+    const [siswa] = await db.query(
+      "SELECT id FROM siswa WHERE id_kelas = ?",
+      [jadwal.id_kelas]
     );
 
-    res.json({ message: "Presensi berhasil", status });
+    const data = siswa.map(s => [
+      id_jadwal,
+      s.id,
+      today,
+      "alfa",
+      "auto",
+      null
+    ]);
+
+    await db.query(
+      `INSERT IGNORE INTO presensi 
+       (id_jadwal, id_siswa, tanggal, status, metode, waktu_absen)
+       VALUES ?`,
+      [data]
+    );
+
+    res.json({ message: "Presensi dimulai", total: siswa.length });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: "Gagal mulai presensi" });
   }
 };
 
-/* =============================
-   AUTO ALFA + WA
-============================= */
-export const autoAlfa = async (req, res) => {
+export const scanPresensi = async (req, res) => {
+  const { id_jadwal, id_siswa } = req.body;
+  const today = new Date().toISOString().slice(0, 10);
+
   try {
-    const today = new Date().toISOString().split("T")[0];
-    const now = new Date().toTimeString().slice(0, 8);
+    const [result] = await db.query(
+      `UPDATE presensi
+       SET status='hadir', metode='scan', waktu_absen=NOW()
+       WHERE id_jadwal=? AND id_siswa=? AND tanggal=?`,
+      [id_jadwal, id_siswa, today]
+    );
 
-    const [jadwalAktif] = await db.query(`
-      SELECT j.id_jadwal, jp.jam_selesai
-      FROM jadwal j
-      JOIN jam_pelajaran jp ON j.id_jam = jp.id_jam
-      WHERE jp.jam_selesai < ?
-    `, [now]);
-
-    for (const j of jadwalAktif) {
-      const [siswa] = await db.query(`
-        SELECT s.id, s.nama_lengkap, s.no_hp_ortu
-        FROM siswa s
-        JOIN jadwal j2 ON s.id_kelas = j2.id_kelas
-        WHERE j2.id_jadwal=?
-        AND s.id NOT IN (
-          SELECT id_siswa FROM presensi
-          WHERE id_jadwal=? AND tanggal=?
-        )
-      `, [j.id_jadwal, j.id_jadwal, today]);
-
-      for (const s of siswa) {
-        await db.query(
-          `INSERT INTO presensi
-           (id_siswa,id_jadwal,tanggal,status)
-           VALUES (?,?,?,?)`,
-          [s.id, j.id_jadwal, today, "ALFA"]
-        );
-
-        // 🔥 KIRIM WA
-        sendWhatsapp(
-          s.no_hp_ortu,
-          `INFO PRESENSI\nAnak anda ${s.nama_lengkap} TIDAK HADIR hari ini.`
-        );
-      }
+    if (!result.affectedRows) {
+      return res.status(400).json({ message: "Presensi belum dibuka" });
     }
 
-    res.json({ message: "Auto alfa dijalankan" });
+    res.json({ message: "Presensi berhasil (HADIR)" });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Gagal auto alfa" });
+    res.status(500).json({ message: "Scan gagal" });
+  }
+};
+
+export const manualPresensi = async (req, res) => {
+  const { id_presensi, status } = req.body;
+
+  try {
+    await db.query(
+      `UPDATE presensi
+       SET status=?, metode='manual', waktu_absen=NOW()
+       WHERE id_presensi=?`,
+      [status, id_presensi]
+    );
+
+    res.json({ message: "Presensi manual berhasil" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Gagal update manual" });
   }
 };

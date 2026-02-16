@@ -148,3 +148,28 @@ export const getJadwalGuru = async (req, res) => {
     res.status(500).json({ message: "Gagal ambil jadwal guru" });
   }
 };
+
+export const getSiswaByJadwal = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [[jadwal]] = await db.query(
+      "SELECT id_kelas FROM jadwal WHERE id_jadwal = ?",
+      [id]
+    );
+
+    if (!jadwal) {
+      return res.status(404).json({ message: "Jadwal tidak ditemukan" });
+    }
+
+    const [siswa] = await db.query(
+      "SELECT id, nama_lengkap, no_absen FROM siswa WHERE id_kelas = ? ORDER BY no_absen",
+      [jadwal.id_kelas]
+    );
+
+    res.json(siswa);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};

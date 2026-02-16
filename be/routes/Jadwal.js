@@ -5,6 +5,7 @@ import {
   updateJadwal,
   deleteJadwal,
   getJadwalGuru,
+  getSiswaByJadwal,
 } from "../controllers/Jadwal.js";
 
 import { verifyToken } from "../middleware/verifyToken.js";
@@ -29,5 +30,8 @@ router.delete("/jadwal/:id", verifyToken, deleteJadwal);
 
 // jadwal guru login
 router.get("/jadwal/guru/me", verifyToken, getJadwalGuru);
+
+router.get("/jadwal/:id_jadwal/siswa", verifyToken, getSiswaByJadwal);
+
 
 export default router;

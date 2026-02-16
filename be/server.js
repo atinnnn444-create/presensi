@@ -18,7 +18,7 @@ import passwordRoutes from "./routes/Password.js";
 
 // GURU
 import Profil from "./routes/Profil.js";
-import Presensi from "./routes/Presensi.js";
+import PresensiUniversal from "./routes/Presensi.js";
 
 // UPLOAD FOTO PROFIL (kalau sudah kamu pisah)
 import uploadFotoProfil from "./routes/uploadFoto.js";
@@ -54,7 +54,7 @@ app.use("/api", passwordRoutes);
 
 // GURU
 app.use("/api", Profil);
-app.use("/api", Presensi);
+app.use("/api", PresensiUniversal);
 
 // UPLOAD FOTO PROFIL
 app.use("/api", uploadFotoProfil);

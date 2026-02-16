@@ -33,7 +33,8 @@ import DashboardGuru from "../pages/guru/Dashboard";
 import ProfilGuru from "../pages/guru/Profil";
 import JadwalGuru from "../pages/guru/JadwalGuru";
 import ScanQrUpload from "../pages/guru/Scan.jsx";
-
+import PresensiManual from "../pages/guru/PresensiManual";
+import PresensiScan from "../pages/guru/PresensiScan";
 
 /* =====================
    PIMPINAN
@@ -100,6 +101,8 @@ export default function AppRoutes() {
       <Route path="/guru/profil" element={Guru(<ProfilGuru />)} />
       <Route path="/guru/jadwal" element={Guru(<JadwalGuru />)} />
       <Route path="/guru/scan" element={Guru(<ScanQrUpload />)} />
+      <Route path="/guru/presensi/manual" element={<PresensiManual />} />
+<Route path="/guru/presensi/scan" element={<PresensiScan />} /> 
 
 
       {/* =====================
